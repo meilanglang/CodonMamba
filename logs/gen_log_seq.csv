@@ -1,0 +1,11 @@
+run_tag,seq_len,used_steps,max_steps,sampling_method,fill_schedule,temperature,top_p,cai_beta,cai_top_n,cai_min_w,bias_alpha,bias_e_power,beam_size,beam_candidates_per_pos
+beta2.0,107,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,123,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,107,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,123,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,107,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,123,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,107,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,123,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,107,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
+beta2.0,123,12,12,greedy,linear,1.0,0.0,0.0,-1,nan,nan,nan,8,3
