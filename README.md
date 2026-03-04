@@ -1,6 +1,6 @@
 # CodonMamba
 
-**A Bidirectional Mamba Pretrained Model for Codon-Level mRNA Modeling and Controllable CDS Generation**
+**CodonMamba: Codon-Level Masked Language Modeling with Bidirectional Mamba for mRNA Therapeutics Design**
 
 CodonMamba is a codon-level masked language model built on a parameter-efficient **bidirectional Mamba (BiMamba)** architecture. Pretrained on ~10 million coding sequences (CDSs) from 1,544 phylogenetically diverse organisms, CodonMamba supports both **mRNA property prediction** and **synonymous CDS generation** with dual constraints.
 
@@ -52,7 +52,7 @@ scikit-learn==1.3.2
 
 | Model          | Parameters | Pretraining Data         | Download                                             |
 | -------------- | ---------- | ------------------------ | ---------------------------------------------------- |
-| CodonMamba-71M | 71M        | ~10M CDSs, 1,544 species | [HuggingFace](https://huggingface.co/xxx/CodonMamba) |
+| CodonMamba-71M | 71M        | ~10M CDSs, 1,544 organism | [HuggingFace](https://huggingface.co/xxx/CodonMamba) |
 
 
 ---
@@ -65,18 +65,16 @@ Extract codon-level embeddings for downstream tasks:
 
 python extract_embedding.py --fasta_file input.fasta --output out_embedding.npz
 
-### 2. Synonymous CDS Generation
+### 2. Coding Sequence Generation or Optimazation with synonymous masking 
 
 Generate optimized synonymous coding sequences for a target protein:
 
-set cai_beta = 0.0 and run python cds_generation.py
+set cai_beta = 0.0 in cds_generation.py file
+python cds_generation.py
 
-### 3. Generation with Host-Specific Codon Usage Bias
-
-
-# Generate with dual constraints: hard + soft (human codon usage)
-set cai_beta = 2.0 and run python cds_generation.py
-
+### 3. Coding Sequence Generation or Optimazaition with Host-Specific Codon Usage Bias(hard + soft)
+set cai_beta = 2.0 ,codon_usage_table_path = "your codon usage table path" in cds_generation.py file
+python cds_generation.py
 
 ## Citation
 
@@ -90,7 +88,6 @@ If you find CodonMamba useful in your research, please cite:
   year={2025}
 }
 ```
-
 ---
 
 ## License
@@ -101,4 +98,5 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## Acknowledgments
 
-We thank the developers of [Mamba](https://github.com/state-spaces/mamba) for the state space model implementation. Pretraining data were collected from [NCBI RefSeq](https://www.ncbi.nlm.nih.gov/refseq/) and [Ensembl](https://www.ensembl.org/).
+We thank the developers of [Mamba](https://github.com/state-spaces/mamba) for the state space model implementation.
+
