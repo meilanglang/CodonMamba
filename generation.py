@@ -107,9 +107,9 @@ def generate_sequence(model,rna_vocab,aa_to_codon,protein_id,args):
         beam_size=args.beam_size,
         beam_candidates_per_pos=args.beam_candidates_per_pos,
         codon_usage_table_path = args.codon_usage_table_path,
-        cai_beta = args.cai_beta,
-        cai_top_n = args.cai_top_n,
-        cai_min_w = args.cai_min_w,
+        raw_beta = args.raw_beta,
+        raw_top_n = args.raw_top_n,
+        raw_min_w = args.raw_min_w,
         log_path= args.log_path,
         run_tag= args.run_tag,
     )
@@ -121,7 +121,7 @@ def generate_sequence(model,rna_vocab,aa_to_codon,protein_id,args):
     if args.bias_e_power is not None:
         outpath = Path(f"{args.outdir}/{args.model_name}_{args.sampling_method}_topk{args.topk:g}_topp{args.topp:g}_temp{args.temperature:g}_bias_e_power{args.bias_e_power:g}.fasta")
     else:
-        outpath = Path(f"{args.outdir}/{args.model_name}_{args.sampling_method}_topk{args.topk:g}_topp{args.topp:g}_temp{args.temperature:g}_mask_predict_steps{args.mask_predict_steps:g}_beta{args.cai_beta}.fasta")
+        outpath = Path(f"{args.outdir}/{args.model_name}_{args.sampling_method}_topk{args.topk:g}_topp{args.topp:g}_temp{args.temperature:g}_mask_predict_steps{args.mask_predict_steps:g}_beta{args.raw_beta}.fasta")
     outpath.parent.mkdir(parents=True, exist_ok=True)
     with open(f"{outpath}", "a") as f:
         f.write(f">{protein_id}\n")

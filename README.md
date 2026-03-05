@@ -69,11 +69,11 @@ python extract_embedding.py --fasta_file input.fasta --output out_embedding.npz
 
 Generate optimized synonymous coding sequences for a target protein:
 
-set cai_beta = 0.0 in cds_generation.py file
+set RAW_beta = 0.0 in cds_generation.py file
 python cds_generation.py
 
 ### 3. Coding Sequence Generation or Optimazaition with Host-Specific Codon Usage Bias(hard + soft)
-set cai_beta = 2.0 ,codon_usage_table_path = "your codon usage table path" in cds_generation.py file
+set RAW_beta = 2.0 ,codon_usage_table_path = "your codon usage table path" in cds_generation.py file
 python cds_generation.py
 
 ## Related mRNA/Protein/DNA Language Models

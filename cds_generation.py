@@ -151,9 +151,9 @@ def generate_mrna(model, rna_vocab, protein_id: str, protein_seq: str, outdir_ro
         bias_e_power=None,
         mask_predict_steps=12,
         codon_usage_table_path = "./tables/codon_usage_table/human_codon_usage_w.csv",
-        cai_beta = 0.0,#2.5, #2.0,#1.5,#1.5,
-        cai_top_n = None,
-        cai_min_w = None, 
+        raw_beta = 0.0,#2.5, #2.0,#1.5,#1.5,
+        raw_top_n = None,
+        raw_min_w = None, 
         log_path ="./logs/gen_log.csv",
         run_tag = "beta2.0",
     )

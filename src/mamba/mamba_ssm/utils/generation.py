@@ -58,7 +58,7 @@ def build_id_logw_from_codon_w_strict(
     tokenizer_vocab: dict,          # {token(str): id(int)}
     codon_w: dict,                  # {codon(str): w(float)}
     aa_to_codon: dict,              # {AA: [codon,...]}
-    include_stop: bool = False,     # CAI 通常不包含 stop
+    include_stop: bool = False,     # RAW 通常不包含 stop
     missing_w: float = 1.0,         # 表里缺失的codon：给中性(=1)避免莫名强惩罚
 ):
     """
@@ -209,15 +209,15 @@ def build_codon_to_id(tokenizer_vocab:dict,aa_to_codon:dict):
         return mapping
 
 
-def apply_synonym_constraint_with_cai(
+def apply_synonym_constraint_with_raw(
     logits: torch.Tensor,
     aa_seq: str,
     step_idx: int,
     AA_TO_CODON: dict,
     codon_to_id: dict,
     codon_w: dict = None,          # {codon: w}
-    cai_top_n: int = None,         # 硬约束：每个AA只保留w最高的前N个
-    cai_min_w: float = None,       # 硬约束：每个AA只保留w>=阈值的
+    raw_top_n: int = None,         # 硬约束：每个AA只保留w最高的前N个
+    raw_min_w: float = None,       # 硬约束：每个AA只保留w>=阈值的
     very_negative: float = -1e9,
 ):
     aa = aa_seq[step_idx]
@@ -225,12 +225,12 @@ def apply_synonym_constraint_with_cai(
     assert allowed_codons, f"No codons for AA {aa}"
 
     # === 硬约束：按 w 过滤/截断 ===
-    if codon_w is not None and (cai_top_n is not None or cai_min_w is not None):
+    if codon_w is not None and (raw_top_n is not None or raw_min_w is not None):
         scored = [(c, float(codon_w.get(c, 0.0))) for c in allowed_codons]
-        if cai_min_w is not None:
-            scored = [(c, w) for c, w in scored if w >= float(cai_min_w)]
-        if cai_top_n is not None:
-            scored = sorted(scored, key=lambda x: x[1], reverse=True)[: int(cai_top_n)]
+        if raw_min_w is not None:
+            scored = [(c, w) for c, w in scored if w >= float(raw_min_w)]
+        if raw_top_n is not None:
+            scored = sorted(scored, key=lambda x: x[1], reverse=True)[: int(raw_top_n)]
         # 若过滤后空了，回退到原 allowed_codons，避免全 -inf
         if scored:
             allowed_codons = [c for c, _ in scored]
@@ -331,9 +331,9 @@ def decode_mask_predict_simple(
     beam_size: int = 8,
     beam_candidates_per_pos: int = 3,
     codon_usage_table_path: str = None,
-    cai_beta: float = 0.0,
-    cai_top_n: int = None,
-    cai_min_w: float = None,
+    raw_beta: float = 0.0,
+    raw_top_n: int = None,
+    raw_min_w: float = None,
     log_path: str = None,
     run_tag: str = "",
 ):
@@ -392,9 +392,9 @@ def decode_mask_predict_simple(
             "fill_schedule",
             "temperature",
             "top_p",
-            "cai_beta",
-            "cai_top_n",
-            "cai_min_w",
+            "raw_beta",
+            "raw_top_n",
+            "raw_min_w",
             "bias_alpha",
             "bias_e_power",
             "beam_size",
@@ -412,7 +412,7 @@ def decode_mask_predict_simple(
     # ==== 你原来的 codon_w / id_logw 构建逻辑保持不变 ====
     codon_w = None
     id_logw = None
-    if (codon_usage_table_path is not None) and (cai_beta > 0):
+    if (codon_usage_table_path is not None) and (raw_beta > 0):
         codon_w = load_codon_usage_table_from_csv(codon_usage_table_path)
         id_logw = build_id_logw_from_codon_w_strict(
             tokenizer_vocab=tokenizer_vocab,
@@ -427,13 +427,13 @@ def decode_mask_predict_simple(
     for i in range(L):
         aa = aa_seq[i]
         ids = AA2IDS[aa]
-        if codon_w is not None and (cai_top_n is not None or cai_min_w is not None):
+        if codon_w is not None and (raw_top_n is not None or raw_min_w is not None):
             codons = aa_to_codon[aa]
             scored = [(c, float(codon_w.get(c, 0.0))) for c in codons if c in CODON2ID]
-            if cai_min_w is not None:
-                scored = [(c, w) for c, w in scored if w >= float(cai_min_w)]
-            if cai_top_n is not None:
-                scored = sorted(scored, key=lambda x: x[1], reverse=True)[: int(cai_top_n)]
+            if raw_min_w is not None:
+                scored = [(c, w) for c, w in scored if w >= float(raw_min_w)]
+            if raw_top_n is not None:
+                scored = sorted(scored, key=lambda x: x[1], reverse=True)[: int(raw_top_n)]
             if scored:
                 ids = [CODON2ID[c] for c, _ in scored if c in CODON2ID]
         allowed_ids_by_pos.append(torch.tensor(ids, device=device, dtype=torch.long))
@@ -457,8 +457,8 @@ def decode_mask_predict_simple(
         mask[allowed_ids] = 0.0
         row = row + mask
 
-        if (id_logw is not None) and (cai_beta > 0):
-            row[allowed_ids] = row[allowed_ids] + (cai_beta * id_logw[allowed_ids])
+        if (id_logw is not None) and (raw_beta > 0):
+            row[allowed_ids] = row[allowed_ids] + (raw_beta * id_logw[allowed_ids])
         return row
 
     def apply_temp_and_top_p(row_logits: torch.Tensor):
@@ -563,9 +563,9 @@ def decode_mask_predict_simple(
                     rf = row_final[allowed]
                     delta_model = (rm.max() - rm.min()).item() if rm.numel() > 0 else float("nan")
 
-                    if (id_logw is not None) and (cai_beta > 0):
+                    if (id_logw is not None) and (raw_beta > 0):
                         lw = id_logw[allowed]
-                        delta_usage = (cai_beta * (lw.max() - lw.min())).item() if lw.numel() > 0 else 0.0
+                        delta_usage = (raw_beta * (lw.max() - lw.min())).item() if lw.numel() > 0 else 0.0
                         w_vals = torch.exp(lw)
                         w_max = w_vals.max().item() if w_vals.numel() > 0 else float("nan")
                         w_min = w_vals.min().item() if w_vals.numel() > 0 else float("nan")
@@ -595,7 +595,7 @@ def decode_mask_predict_simple(
                         "delta_model": _safe_float(delta_model),
                         "delta_usage": _safe_float(delta_usage),
                         "R_usage_over_model": _safe_float(R),
-                        "beta": _safe_float(cai_beta),
+                        "beta": _safe_float(raw_beta),
                         "w_selected": _safe_float(w_selected),
                         "w_max": _safe_float(w_max),
                         "w_min": _safe_float(w_min),
@@ -639,9 +639,9 @@ def decode_mask_predict_simple(
             "fill_schedule": fill_schedule,
             "temperature": float(temperature),
             "top_p": float(top_p),
-            "cai_beta": float(cai_beta),
-            "cai_top_n": -1 if cai_top_n is None else int(cai_top_n),
-            "cai_min_w": float("nan") if cai_min_w is None else float(cai_min_w),
+            "raw_beta": float(raw_beta),
+            "raw_top_n": -1 if raw_top_n is None else int(raw_top_n),
+            "raw_min_w": float("nan") if raw_min_w is None else float(raw_min_w),
             "bias_alpha": float("nan") if bias_alpha is None else float(bias_alpha),
             "bias_e_power": float("nan") if bias_e_power is None else float(bias_e_power),
             "beam_size": beam_size,
@@ -653,359 +653,6 @@ def decode_mask_predict_simple(
         log_f.close()
     if log_f_seq is not None:
         log_f_seq.close()
-
-    return seq
-
-
-
-
-@torch.inference_mode()
-def decode_mask_predict_simple_v0(
-    model,
-    aa_seq: str,                    # 目标蛋白，不含 '*'
-    tokenizer_vocab: dict,          # {token:str -> id:int}
-    aa_to_codon: dict,
-    max_steps: int = 12,
-    fill_schedule: str = "linear",  # "linear" | "geometric"
-    temperature: float = 1.0,
-    top_p: float = 0.0,
-    special_token_ids=None,
-    mask_token: str = "<mask>",
-    allow_stop: bool = True,
-    device: str = "cuda",
-    embedding=None,
-
-    # ==== 新增：四种采样方法 ====
-    sampling_method: str = "greedy",          # "unbiased" | "biased" | "greedy" | "beam"
-    bias_alpha: float = None,                 # biased 采样用；若同时提供 bias_e_power，则忽略此项
-    bias_e_power: float = 3,#None,               # 若给 2/3 等，则 alpha = e**bias_e_power
-    beam_size: int = 8,                       # beam 用
-    beam_candidates_per_pos: int = 3,         # 每个位置保留的候选数量（局部 K）
-
-    codon_usage_table_path: str = None,
-    cai_beta: float = 0.0,
-    cai_top_n: int = None,
-    cai_min_w: float = None,
-    log_path: str = None,      # e.g., "./decode_influence_log.csv"
-    run_tag: str = "",         # e.g., "beta0" / "beta2"
-
-    
-    
-):
-    """
-    迭代 Mask-Predict。根据 sampling_method 切换：
-      - unbiased: 直接从允许集合 softmax 分布抽样
-      - biased  : 先做幂次偏置 q ∝ p^alpha 再抽样（alpha = e**bias_e_power 或 bias_alpha）
-      - greedy  : 允许集合 argmax
-      - beam    : 本轮要填的 k 个位置做逐位束搜索，每填一位就重算 logits，分数为累加 log prob
-    """
-    ID2CODON, CODON2ID = build_maps_from_vocab(tokenizer_vocab) # 不含STOP的同义集合 
-    AA2IDS = make_AA2IDS(aa_to_codon, CODON2ID, include_stop=False) #print("AA2IDS",AA2IDS) 
-    STOP_IDS = torch.tensor([CODON2ID[c] for c in aa_to_codon.get('*', []) if c in CODON2ID], device=device, dtype=torch.long) 
-    assert mask_token in tokenizer_vocab, "词表需包含 [MASK]（或把实际掩码符号名传入 mask_token）" 
-    MASK_ID = tokenizer_vocab[mask_token] 
-    L = len(aa_seq) 
-    seq = torch.full((1, L), MASK_ID, dtype=torch.long, device=device) # (1, L)
-
-        # ===================== Logging setup =====================
-    log_f = None
-    if log_path:
-        import os, csv
-        os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
-        is_new = (not os.path.exists(log_path)) or (os.path.getsize(log_path) == 0)
-        log_f = open(log_path, "a", newline="")
-        log_w = csv.DictWriter(log_f, fieldnames=[
-            "run_tag", "step", "pos", "aa", "n_allowed",
-            "tok_model_argmax", "tok_final_argmax", "argmax_changed",
-            "delta_model", "delta_usage", "R_usage_over_model",
-            "beta", "w_selected", "w_max", "w_min",
-            "pmax_model", "pmax_final"
-        ])
-        if is_new:
-            log_w.writeheader()
-
-    def _safe_float(x):
-        try:
-            return float(x)
-        except Exception:
-            return float("nan")
-
-
-    codon_w = None
-    id_logw = None
-    if (codon_usage_table_path is not None) and (cai_beta > 0):
-        codon_w = load_codon_usage_table_from_csv(codon_usage_table_path)
-        id_logw = build_id_logw_from_codon_w_strict(
-            tokenizer_vocab=tokenizer_vocab,
-            codon_w=codon_w,
-            aa_to_codon=aa_to_codon,
-            include_stop=False,
-            missing_w=1.0,
-        ).to(device)
-
-
-    # 允许 id（逐位缓存）
-    #allowed_ids_by_pos = [torch.tensor(AA2IDS[aa_seq[i]], device=device, dtype=torch.long) for i in range(L)]
-
-    allowed_ids_by_pos = []
-    for i in range(L):
-        aa = aa_seq[i]
-        ids = AA2IDS[aa]
-
-        # 硬约束：按 w 过滤/取 topN
-        if codon_w is not None and (cai_top_n is not None or cai_min_w is not None):
-            codons = aa_to_codon[aa]
-            scored = [(c, float(codon_w.get(c, 0.0))) for c in codons if c in CODON2ID]
-            if cai_min_w is not None:
-                scored = [(c, w) for c, w in scored if w >= float(cai_min_w)]
-            if cai_top_n is not None:
-                scored = sorted(scored, key=lambda x: x[1], reverse=True)[: int(cai_top_n)]
-            if scored:
-                ids = [CODON2ID[c] for c, _ in scored if c in CODON2ID]
-        #print(f"aa: {aa} and allowed codon ids: {ids}")
-
-        allowed_ids_by_pos.append(torch.tensor(ids, device=device, dtype=torch.long))
-
-
-    def fill_counts(remaining, step, steps):
-        if fill_schedule == "geometric":
-            ratio = 0.5 ** (step / max(1, steps - 1))
-            k = max(1, int(ratio * remaining))
-        else:
-            k = max(1, int(math.ceil(remaining / max(1, steps - step))))
-        return min(k, remaining)
-
-    def apply_special_and_allowed(row_logits: torch.Tensor, allowed_ids: torch.Tensor):
-        """屏蔽特殊 + 非允许 token；并叠加 CAI 软约束（仅作用于 allowed_ids）。"""
-        row = row_logits.clone()
-    
-        # 1) 屏蔽特殊 token
-        if special_token_ids:
-            sp_ids = torch.tensor(special_token_ids, device=row.device, dtype=torch.long)
-            sp_ids = sp_ids[(sp_ids >= 0) & (sp_ids < row.shape[0])]
-            row[sp_ids] = float("-inf")
-    
-        # 2) 同义集合约束：只允许 allowed_ids
-        mask = torch.full_like(row, float("-inf"))
-        mask[allowed_ids] = 0.0
-        row = row + mask
-    
-        # 3) CAI 软约束：logits += beta * log(w)，只加在 allowed_ids 上
-        if (id_logw is not None) and (cai_beta > 0):
-           row[allowed_ids] = row[allowed_ids] + (cai_beta * id_logw[allowed_ids])
-    
-        return row
-
-
-    def apply_temp_and_top_p(row_logits: torch.Tensor):
-        row = row_logits / max(1e-6, temperature) if temperature != 1.0 else row_logits.clone()
-        # 行级 top-p（nucleus）
-        if 0.0 < top_p < 1.0:
-            sorted_logits, sorted_idx = torch.sort(row, descending=True)
-            probs = torch.softmax(sorted_logits, dim=-1)
-            cum = torch.cumsum(probs, dim=-1)
-            to_remove = cum > top_p
-            to_remove[..., 1:] = to_remove[..., :-1].clone()
-            to_remove[..., 0] = False
-            row[sorted_idx[to_remove]] = float('-inf')
-        return row
-
-    def pick_token_unbiased(row_logits: torch.Tensor):
-        row = apply_temp_and_top_p(row_logits)
-        probs = torch.softmax(row, dim=-1)
-        tok = torch.multinomial(probs, 1).item()
-        # 置信度用 max prob（用于排序填充）
-        conf = probs.max().item()
-        return tok, conf
-
-    def pick_token_biased(row_logits: torch.Tensor):
-        # 在 softmax 概率上做幂次偏置
-        row = apply_temp_and_top_p(row_logits)
-        p = torch.softmax(row, dim=-1)
-        alpha = None
-        if bias_e_power is not None:
-            alpha = math.e ** float(bias_e_power)
-        elif bias_alpha is not None:
-            alpha = float(bias_alpha)
-        else:
-            alpha = 1.5  # 合理默认
-
-        q = p.pow(alpha)
-        q = q / q.sum()
-        tok = torch.multinomial(q, 1).item()
-        conf = q.max().item()
-        return tok, conf
-
-    def pick_token_greedy(row_logits: torch.Tensor):
-        row = apply_temp_and_top_p(row_logits)
-        tok = torch.argmax(row).item()
-        conf = torch.softmax(row, dim=-1).max().item()
-        return tok, conf
-
-    def forward_logits(cur_seq: torch.Tensor):
-        out = model(cur_seq, position_ids=None, inference_params=None, num_last_tokens=0, embedding=embedding).logits
-        if out.dim() == 2:
-            out = out.unsqueeze(0)
-        return out[0]  # (L, V)
-
-    def choose_k_positions_by_conf(logits_all: torch.Tensor, mask_pos: torch.Tensor, k: int):
-        """用 max prob 置信度对候选位置排序，取前 k 个"""
-        confs = []
-        for pos in mask_pos.tolist():
-            allowed = allowed_ids_by_pos[pos]
-            row = apply_special_and_allowed(logits_all[pos], allowed)
-            row = apply_temp_and_top_p(row)
-            confs.append(torch.softmax(row, dim=-1).max().item())
-        order = torch.tensor(confs).argsort(descending=True).tolist()
-        return [mask_pos[o].item() for o in order[:k]]
-
-    sampling_method = sampling_method.lower().strip()
-    assert sampling_method in {"unbiased", "biased", "greedy", "beam"}, \
-        "sampling_method 必须是 {'unbiased','biased','greedy','beam'}"
-
-    for step in range(max_steps):
-        logits_all = forward_logits(seq)                      # (L, V)
-        mask_pos = (seq[0] == MASK_ID).nonzero(as_tuple=False).flatten()
-        if mask_pos.numel() == 0:
-            break
-
-        # 本轮准备填入的数量
-        k = fill_counts(len(mask_pos), step, max_steps)
-
-        if sampling_method != "beam":
-            # ---- 三种逐位策略：unbiased / biased / greedy ----
-            # 先按置信度排序填入的位点，避免早期把低置信位硬填死
-            fill_positions = choose_k_positions_by_conf(logits_all, mask_pos, k)
-            pick_fn = {
-                "unbiased": pick_token_unbiased,
-                "biased":   pick_token_biased,
-                "greedy":   pick_token_greedy,
-            }[sampling_method]
-            """
-            for pos in fill_positions:
-                allowed = allowed_ids_by_pos[pos]
-                row = apply_special_and_allowed(logits_all[pos], allowed)
-                tok, _ = pick_fn(row)
-                seq[0, pos] = tok
-            """
-            for pos in fill_positions:
-                allowed = allowed_ids_by_pos[pos]
-
-                # -------- 1) 仅模型项：不加 beta*logw，只做 special+allowed mask --------
-                row_model = logits_all[pos].clone()
-
-                # 屏蔽特殊 token
-                if special_token_ids:
-                    sp_ids = torch.tensor(special_token_ids, device=row_model.device, dtype=torch.long)
-                    sp_ids = sp_ids[(sp_ids >= 0) & (sp_ids < row_model.shape[0])]
-                    row_model[sp_ids] = float("-inf")
-
-                # 只允许 allowed_ids
-                mask = torch.full_like(row_model, float("-inf"))
-                mask[allowed] = 0.0
-                row_model = row_model + mask
-
-                # -------- 2) 最终项：模型 + usage 偏置（你原来的 apply_special_and_allowed）--------
-                row_final = apply_special_and_allowed(logits_all[pos], allowed)
-
-                # -------- 3) 采样/贪心等使用 row_final（保持你原逻辑不变）--------
-                tok, _ = pick_fn(row_final)
-                seq[0, pos] = tok
-
-                # -------- 4) 记录影响力（可选）--------
-                if log_f is not None:
-                    # 只在 allowed 集合上比较幅度
-                    rm = row_model[allowed]
-                    rf = row_final[allowed]
-
-                    # delta_model: 仅模型在同义集合内的logit范围
-                    delta_model = (rm.max() - rm.min()).item() if rm.numel() > 0 else float("nan")
-
-                    # delta_usage: beta*logw 在同义集合内的范围
-                    if (id_logw is not None) and (cai_beta > 0):
-                        lw = id_logw[allowed]
-                        delta_usage = (cai_beta * (lw.max() - lw.min())).item() if lw.numel() > 0 else 0.0
-                        w_vals = torch.exp(lw)  # w = exp(logw)
-                        w_max = w_vals.max().item() if w_vals.numel() > 0 else float("nan")
-                        w_min = w_vals.min().item() if w_vals.numel() > 0 else float("nan")
-                        # 被选token的 w（若token不在allowed或无logw则NaN）
-                        w_selected = torch.exp(id_logw[tok]).item() if (tok < id_logw.numel()) else float("nan")
-                    else:
-                        delta_usage = 0.0
-                        w_max = float("nan")
-                        w_min = float("nan")
-                        w_selected = float("nan")
-
-                    R = delta_usage / (delta_model + 1e-6) if (delta_model == delta_model) else float("nan")
-
-                    tok_model_argmax = int(torch.argmax(row_model).item())
-                    tok_final_argmax = int(torch.argmax(row_final).item())
-                    argmax_changed = int(tok_model_argmax != tok_final_argmax)
-
-                    # 置信度（max prob）
-                    pmax_model = torch.softmax(row_model[allowed], dim=-1).max().item() if rm.numel() > 0 else float("nan")
-                    pmax_final = torch.softmax(row_final[allowed], dim=-1).max().item() if rf.numel() > 0 else float("nan")
-
-                    log_w.writerow({
-                        "run_tag": run_tag,
-                        "step": int(step),
-                        "pos": int(pos),
-                        "aa": aa_seq[int(pos)],
-                        "n_allowed": int(allowed.numel()),
-                        "tok_model_argmax": tok_model_argmax,
-                        "tok_final_argmax": tok_final_argmax,
-                        "argmax_changed": argmax_changed,
-                        "delta_model": _safe_float(delta_model),
-                        "delta_usage": _safe_float(delta_usage),
-                        "R_usage_over_model": _safe_float(R),
-                        "beta": _safe_float(cai_beta),
-                        "w_selected": _safe_float(w_selected),
-                        "w_max": _safe_float(w_max),
-                        "w_min": _safe_float(w_min),
-                        "pmax_model": _safe_float(pmax_model),
-                        "pmax_final": _safe_float(pmax_final),
-                    })
-
-        else:
-            # ---- 束搜索（逐位展开；每填一位都前向重算）----
-            fill_positions = choose_k_positions_by_conf(logits_all, mask_pos, k)
-            beams = [(seq.clone(), 0.0)]  # (sequence, score)
-
-            for pos in fill_positions:
-                new_beams = []
-                for s, score in beams:
-                    # 基于当前 beam 的序列重算 logits
-                    la = forward_logits(s)
-                    allowed = allowed_ids_by_pos[pos]
-                    row = apply_special_and_allowed(la[pos], allowed)
-                    row = apply_temp_and_top_p(row)
-                    log_probs = torch.log_softmax(row, dim=-1)
-                    # 只扩展该位的前 K 个候选
-                    topv, topi = torch.topk(log_probs, k=min(beam_candidates_per_pos, allowed.numel()))
-                    for lp, tid in zip(topv.tolist(), topi.tolist()):
-                        s2 = s.clone()
-                        s2[0, pos] = int(tid)
-                        new_beams.append((s2, score + float(lp)))
-                # 截断到 beam_size
-                new_beams.sort(key=lambda x: x[1], reverse=True)
-                beams = new_beams[:max(1, beam_size)]
-
-            # 采用当前最优 beam 作为本轮结果
-            seq = beams[0][0]
-
-        # 若已全部填满则退出
-        if (seq[0] == MASK_ID).sum().item() == 0:
-            break
-
-    # 如需 STOP，可在此按需追加（默认关闭以免破坏定长）
-    # if allow_stop and '*' in aa_to_codon:
-    #     stop_ids = [CODON2ID[c] for c in aa_to_codon['*'] if c in CODON2ID]
-    #     if stop_ids:
-    #         seq = torch.cat([seq, torch.tensor([[stop_ids[0]]], device=device)], dim=1)
-
-    
-    if log_f is not None:
-        log_f.close()
 
     return seq
 
@@ -1033,9 +680,9 @@ def decode(
     aa_to_codon=None, # 新增参数
     tokenizer_vocab=None, # 新增参数
     codon_usage_table_path: str = None,  # csv路径
-    cai_beta: float = 0.0,               # 软约束强度：logits += cai_beta*log(w)
-    cai_top_n: int = None,               # 硬约束：每AA只留topN（可选）
-    cai_min_w: float = None,             # 硬约束：每AA只留w>=阈值（可选）
+    raw_beta: float = 0.0,               # 软约束强度：logits += raw_beta*log(w)
+    raw_top_n: int = None,               # 硬约束：每AA只留topN（可选）
+    raw_min_w: float = None,             # 硬约束：每AA只留w>=阈值（可选）
 ):
     """Decoding, either greedy or with top-k or top-p sampling.
     If top-k = 0, don't limit the number of candidates (pure sampling).
@@ -1154,19 +801,19 @@ def decode(
         #    # 过滤非终止密码子
         #    logits = apply_synonym_constraint(logits, aa_seq, step_idx,aa_to_codon,codon_to_id)
         if step_idx < len(aa_seq):
-            # 硬约束（可选）：cai_top_n / cai_min_w
-            logits = apply_synonym_constraint_with_cai(
+            # 硬约束（可选）：raw_top_n / raw_min_w
+            logits = apply_synonym_constraint_with_raw(
                 logits, aa_seq, step_idx,
                 AA_TO_CODON=aa_to_codon,
                 codon_to_id=codon_to_id,
                 codon_w=codon_w,
-                cai_top_n=cai_top_n,
-                cai_min_w=cai_min_w,
+                raw_top_n=raw_top_n,
+                raw_min_w=raw_min_w,
             )
             
-            # 软约束：logits += cai_beta * log(w)
-            if id_logw is not None and cai_beta > 0:
-                logits = logits + (cai_beta * id_logw[: logits.shape[-1]])
+            # 软约束：logits += raw_beta * log(w)
+            if id_logw is not None and raw_beta > 0:
+                logits = logits + (raw_beta * id_logw[: logits.shape[-1]])
 
         else:
             # 超出 aa_seq 长度后的策略：例如仅允许终止子，或直接 should_stop
@@ -1234,9 +881,9 @@ class GenerationMixin:
         beam_size: int = 8,                       # beam 用
         beam_candidates_per_pos: int = 3,         # 每个位置保留的候选数量（局部 K）
         codon_usage_table_path: str = None,
-        cai_beta: float = 0.0,
-        cai_top_n: int = None,
-        cai_min_w: float = None,
+        raw_beta: float = 0.0,
+        raw_top_n: int = None,
+        raw_min_w: float = None,
         log_path: str = None,      # e.g., "./decode_influence_log.csv"
         run_tag: str = "",         # e.g., "beta0" / "beta2"
 
@@ -1262,9 +909,9 @@ class GenerationMixin:
                 beam_size=beam_size,
                 beam_candidates_per_pos=beam_candidates_per_pos,
                 codon_usage_table_path = codon_usage_table_path,
-                cai_beta = cai_beta,
-                cai_top_n = cai_top_n,
-                cai_min_w = cai_min_w,
+                raw_beta = raw_beta,
+                raw_top_n = raw_top_n,
+                raw_min_w = raw_min_w,
                 log_path = log_path,
                  run_tag =  run_tag,
             )
