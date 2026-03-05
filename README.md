@@ -52,7 +52,7 @@ scikit-learn==1.3.2
 
 | Model          | Parameters | Pretraining Data         | Download                                             |
 | -------------- | ---------- | ------------------------ | ---------------------------------------------------- |
-| CodonMamba-71M | 71M        | ~10M CDSs, 1,544 organism | [HuggingFace](https://huggingface.co/xxx/CodonMamba) |
+| CodonMamba-71M | 71M        | ~10M CDSs, 1,544 organism | [HuggingFace](https://huggingface.co/langmei/CodonMamba) |
 
 
 ---
