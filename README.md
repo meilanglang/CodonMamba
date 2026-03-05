@@ -99,7 +99,7 @@ If you find CodonMamba useful in your research, please cite:
 
 ```bibtex
 @article{codonmamba2025,
-  title={CodonMamba: A Bidirectional Mamba Pretrained Model for Codon-Level mRNA Modeling and Controllable CDS Generation},
+  title={CodonMamba: Codon-Level Masked Language Modeling with Bidirectional Mamba for mRNA Therapeutics Design},
   author={xxx},
   journal={xxx},
   year={2025}
