@@ -76,6 +76,23 @@ python cds_generation.py
 set cai_beta = 2.0 ,codon_usage_table_path = "your codon usage table path" in cds_generation.py file
 python cds_generation.py
 
+## Related mRNA/Protein/DNA Language Models
+
+| Methods        | Data Type | Context | Token  | Architecture | Pre-train Task | Parameter Size | Weights | Code | Data size |
+|----------------|-----------|---------|--------|--------------|----------------|----------------|---------|------|-----------|
+| [mRNABERT](https://doi.org/10.1038/s41467-025-65340-8) | mRNA      | 1024    | Codon  | Transformer  | MLM            | 113M           | [HuggingFace](https://huggingface.co/YYLY66/mRNABERT) | [GitHub](https://github.com/yyly6/mRNABERT) | ~18M |
+| [codonGPT](https://doi.org/10.1093/nar/gkaf1345) | mRNA      | 1024    | Codon  | Transformer  | NTP            | ~0.34M          | [HuggingFace](https://huggingface.co/naniltx/codonGPT) | [GitHub](https://github.com/NanilTx/codonGPT_pub) | 3.4M |
+| [GEMORNA](https://www.science.org/doi/10.1126/science.adr8470) | Codon     | -       | Codon  | Transformer  | NTP            | 4.4M           | [GitHub](https://github.com/RainaBio/GEMORNA) | [GitHub](https://github.com/RainaBio/GEMORNA) | >1M |
+| [Helix-mRNA](https://arxiv.org/abs/2502.13785) | mRNA      | 1024    | Base   | Mamba        | NTP            | 5.19M          | [HuggingFace](https://huggingface.co/helical-ai/helix-mRNA) | [GitHub](https://github.com/helicalAI/helical) | 27M |
+| [CodonBERT](https://www.genome.org/cgi/doi/10.1101/gr.278870.123) | mRNA      | 512     | Codon  | Transformer  | MLM/STP        | 87M            | [GitHub](https://github.com/Sanofi-Public/CodonBert) | [GitHub](https://github.com/Sanofi-Public/CodonBert) | 10M |
+| [CaLM](https://doi.org/10.1038/s42256-024-00791-0) | mRNA      | 1024    | Codon  | Transformer  | MLM            | 87M            | [CaLM](http://opig.stats.ox.ac.uk/data/downloads/calm_weights.pkl) | [GitHub](https://github.com/oxpig/CaLM) | 10M |
+| [CodonTransformer](https://doi.org/10.1038/s41467-025-58588-7) | Codon     | 2048    | Codon  | Transformer  | MLM            | 90M            | [HuggingFace](https://huggingface.co/adibvafa/CodonTransformer) | [GitHub](https://github.com/Adibvafa/CodonTransformer) | 1M |
+| [SpliceBERT](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11009468/) | pre-mRNA  | 1024    | Base   | Transformer  | MLM            | 20M            | [Zenodo](https://doi.org/10.5281/zenodo.7995778) | [GitHub](https://github.com/biomed-AI/SpliceBERT) | 2M |
+| [ESM2](https://www.science.org/doi/10.1126/science.ade2574) | Protein   | 1024    | AA     | Transformer  | MLM            | 650M           | [GitHub](https://github.com/facebookresearch/esm) | [GitHub](https://github.com/facebookresearch/esm) | 250M |
+| [mRNAFM](https://arxiv.org/abs/2204.00300) | RNA      | 1024    | Base   | Transformer  | MLM            | 239M           | [HuggingFace](https://huggingface.co/cuhkaih/rnafm/tree/main) | [GitHub](https://github.com/ml4bio/RNA-FM) | 40M |
+| [NT](https://www.nature.com/articles/s41592-024-02523-z) | DNA       | 6-12K   | 6-mer  | Transformer  | MLM            | 50M-2.5B       | [HuggingFace](https://huggingface.co/collections/InstaDeepAI/nucleotide-transformer-65099cdde13f96230f2e592) | [GitHub](https://github.com/instadeepai/nucleotide-transformer) | 174B |
+
+
 ## Citation
 
 If you find CodonMamba useful in your research, please cite:
