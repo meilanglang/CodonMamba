@@ -94,7 +94,7 @@ python cds_generation.py
 
 ## Contact
 
-For questions, feedback, or collaboration inquiries, please contact: yc48617@connect.um.edu.mo
+For questions, feedback, or collaboration inquiries, please contact: xiaolinli@ieee.org or yc48617@connect.um.edu.mo
 
 ## Citation
 
