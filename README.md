@@ -1,6 +1,6 @@
 # CodonMamba
 
-**CodonMamba: Codon-Level Masked Language Modeling with Bidirectional Mamba for mRNA Therapeutics Design**
+**CodonMamba: Towards a Foundation Model for Programmable mRNA Design**
 
 CodonMamba is a codon-level masked language model built on a parameter-efficient **bidirectional Mamba (BiMamba)** architecture. Pretrained on ~10 million coding sequences (CDSs) from 1,544 phylogenetically diverse organisms, CodonMamba supports both **mRNA property prediction** and **synonymous CDS generation** with dual constraints.
 
@@ -99,7 +99,7 @@ If you find CodonMamba useful in your research, please cite:
 
 ```bibtex
 @article{codonmamba2025,
-  title={CodonMamba: Codon-Level Masked Language Modeling with Bidirectional Mamba for mRNA Therapeutics Design},
+  title={CodonMamba: Towards a Foundation Model for Programmable mRNA Design},
   author={xxx},
   journal={xxx},
   year={2025}
