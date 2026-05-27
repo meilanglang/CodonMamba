@@ -13,7 +13,7 @@ CodonMamba is a codon-level masked language model built on a parameter-efficient
 ## Highlights
 
 - **BiMamba architecture** — Bidirectional state space model with shared projection weights; captures full-sequence contextual dependencies with linear-time complexity and only 71M parameters.
-- **Broad phylogenetic coverage** — Pretrained on ~10M CDSs spanning 1,544 species across bacteria, archaea, fungi, plants, invertebrates, and vertebrates.
+- **Broad phylogenetic coverage** — Pretrained on ~9M CDSs spanning 1,544 species across bacteria, archaea, fungi, plants, invertebrates, and vertebrates.
 - **12 downstream prediction tasks** — Achieves best or second-best performance on all 12 mRNA-related tasks (ranking first on 10), outperforming existing codon-level, nucleic acid, and protein foundation models under a unified frozen-backbone probing protocol.
 - **Dual-constraint CDS generation** — Generates diverse synonymous coding sequences via iterative masked infilling with: (1) hard constraints (synonym-aware logit masking) that guarantee protein identity preservation, and (2) optional soft constraints (host-specific codon usage bias) for organism-specific adaptation — both applied at inference time without retraining.
 - **Multi-objective optimization** — Generated sequences show coordinated improvements across CAI, GC content, MFE, and sequence naturalness while maintaining near-zero translational risk features.
@@ -52,7 +52,7 @@ scikit-learn==1.3.2
 
 | Model          | Parameters | Pretraining Data         | Download                                             |
 | -------------- | ---------- | ------------------------ | ---------------------------------------------------- |
-| CodonMamba-71M | 71M        | ~10M CDSs, 1,544 organism | [HuggingFace](https://huggingface.co/langmei/CodonMamba) |
+| CodonMamba-71M | 71M        | ~9M CDSs, 1,544 organism | [HuggingFace](https://huggingface.co/langmei/CodonMamba) |
 
 
 ---
