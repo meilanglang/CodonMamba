@@ -92,6 +92,9 @@ python cds_generation.py
 | [mRNAFM](https://arxiv.org/abs/2204.00300) | RNA      | 1024    | Base   | Transformer  | MLM            | 239M           | [HuggingFace](https://huggingface.co/cuhkaih/rnafm/tree/main) | [GitHub](https://github.com/ml4bio/RNA-FM) | 40M |
 | [NT](https://www.nature.com/articles/s41592-024-02523-z) | DNA       | 6-12K   | 6-mer  | Transformer  | MLM            | 50M-2.5B       | [HuggingFace](https://huggingface.co/collections/InstaDeepAI/nucleotide-transformer-65099cdde13f96230f2e592) | [GitHub](https://github.com/instadeepai/nucleotide-transformer) | 174B |
 
+## Contact
+
+For questions, feedback, or collaboration inquiries, please contact: yc48617@connect.um.edu.mo
 
 ## Citation
 
